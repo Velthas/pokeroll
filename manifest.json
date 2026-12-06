@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pokeroll",
-  "version": "0.0.1",
+  "version": "0.0.3",
   "description": "Integrates PokeRoleDex and Roll20, allowing you to roll attacks directly from PokeRoleDex",
 
   "background": {
