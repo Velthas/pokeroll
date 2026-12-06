@@ -5,9 +5,8 @@ chrome.runtime.onMessage.addListener((message) => {
     case 'POKEROLEDEX-MOVE': {
       const roll = message.payload as PokeroledexRoll
       const isRollForGm = Boolean(message.isRollForGm)
-      const command = roll.kind === 'maneuver'
-        ? `&{template:default} {{name=${rollTitle(roll)}}} {{Successes=[[${roll.pool}d6>4]]}}`
-        : formatPokeroledexMoveForRoll20(roll)
+      const command =
+        roll.kind === 'maneuver' ? formatPokeroledexManeuverForRoll20(roll) : formatPokeroledexMoveForRoll20(roll)
 
       sendCommandInRoll20Chat(isRollForGm ? `/w gm ${command}` : command)
       break
@@ -27,7 +26,7 @@ type PokeroledexRoll = MoveRoll | (NamedRoll & { kind: 'maneuver'; pool: number 
 
 function rollTitle({ name, pokemonName }: NamedRoll): string {
   const title = pokemonName ? `${pokemonName} — ${name}` : name
-  return title.replace(/[\r\n]+/g, ' ').replace(/[&{}\[\]@%?#<>|]/g, char => `&#${char.charCodeAt(0)};`)
+  return title.replace(/[\r\n]+/g, ' ').replace(/[&{}\[\]@%?#<>|]/g, (char) => `&#${char.charCodeAt(0)};`)
 }
 
 function formatPokeroledexMoveForRoll20(move: MoveRoll): string {
@@ -40,6 +39,24 @@ function formatPokeroledexMoveForRoll20(move: MoveRoll): string {
   ]
     .filter(Boolean)
     .join(' ')
+}
+
+function formatPokeroledexManeuverForRoll20(roll: Extract<PokeroledexRoll, { kind: 'maneuver' }>): string {
+  const descriptions: Record<string, string> = {
+    'Physical Clash': 'Contest an incoming attack using Strength + Clash.',
+    'Special Clash': 'Contest an incoming attack using Special + Clash.',
+    Evade: 'Dodge an incoming attack using Dexterity + Evasion.',
+  }
+
+  const description = descriptions[roll.name]
+  const fields = ['&{template:default}', `{{name=${rollTitle(roll)}}}`]
+
+  fields.push(`{{Successes=[[${roll.pool}d6>4]]}}`)
+
+  if (description) {
+    fields.push(`{{Description=${description}}}`)
+  }
+  return fields.join(' ')
 }
 
 function formatPokeERoleWidgetEntryForRoll20({ title, subtitle, result }: PokeERoleWidgetEntry): string {
